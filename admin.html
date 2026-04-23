@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0d0d0f; color: #f0eee9; }
+    header {
+      background: #16161a; border-bottom: 1px solid #2a2a35;
+      padding: 16px 32px; display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 100;
+    }
+    header h1 { font-size: 1.1rem; color: #e63946; }
+    .logout {
+      background: transparent; border: 1px solid #2a2a35; color: #8888a0;
+      padding: 6px 14px; border-radius: 8px; cursor: pointer;
+    }
+    .logout:hover { border-color: #e63946; color: #e63946; }
+    nav {
+      background: #16161a; border-bottom: 1px solid #2a2a35;
+      padding: 0 32px; display: flex; gap: 4px; overflow-x: auto;
+    }
+    .tab {
+      padding: 12px 20px; cursor: pointer; color: #8888a0;
+      font-size: 0.88rem; border-bottom: 3px solid transparent;
+      white-space: nowrap;
+    }
+    .tab:hover { color: #f0eee9; }
+    .tab.active { color: #e63946; border-bottom-color: #e63946; }
+    main { padding: 28px 32px; max-width: 1100px; margin: 0 auto; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    h2 {
+      font-size: 1rem; margin-bottom: 14px;
+      padding-left: 10px; border-left: 4px solid #e63946;
+    }
+    .table-wrap {
+      background: #16161a; border: 1px solid #2a2a35;
+      border-radius: 12px; overflow: hidden; margin-bottom: 28px; overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    thead { background: #1e1e24; }
+    th {
+      padding: 11px 14px; text-align: left; font-size: 0.72rem;
+      text-transform: uppercase; color: #8888a0; letter-spacing: 0.05em;
+    }
+    td { padding: 11px 14px; font-size: 0.85rem; border-top: 1px solid #2a2a35; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .badge-red {
+      background: rgba(230,57,70,0.15); color: #e63946;
+      border: 1px solid rgba(230,57,70,0.3); padding: 2px 8px;
+      border-radius: 20px; font-size: 0.75rem;
+    }
+    .badge-yellow {
+      background: rgba(255,183,3,0.12); color: #ffb703;
+      border: 1px solid rgba(255,183,3,0.3); padding: 2px 8px;
+      border-radius: 20px; font-size: 0.75rem;
+    }
+    .badge-green {
+      background: rgba(46,196,182,0.12); color: #2ec4b6;
+      border: 1px solid rgba(46,196,182,0.3); padding: 2px 8px;
+      border-radius: 20px; font-size: 0.75rem;
+    }
+    .form-box {
+      background: #16161a; border: 1px solid #2a2a35;
+      border-radius: 12px; padding: 24px; margin-bottom: 28px;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    label {
+      font-size: 0.75rem; color: #8888a0;
+      text-transform: uppercase; display: block; margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%; padding: 9px 12px; background: #1e1e24;
+      border: 1px solid #2a2a35; border-radius: 8px;
+      color: #f0eee9; font-size: 0.85rem;
+    }
+    input:focus, select:focus { outline: none; border-color: #e63946; }
+    select option { background: #1e1e24; }
+    .submit-btn {
+      margin-top: 16px; padding: 10px 28px; background: #e63946;
+      color: white; border: none; border-radius: 8px;
+      cursor: pointer; font-size: 0.9rem;
+    }
+    .submit-btn:hover { background: #c1121f; }
+    .success-msg { color: #2ec4b6; font-size: 0.85rem; margin-top: 10px; }
+    .error-msg { color: #e63946; font-size: 0.85rem; margin-top: 10px; }
+    .urgency-section {
+      background: rgba(230,57,70,0.07); border: 1px solid rgba(230,57,70,0.3);
+      border-radius: 12px; padding: 20px; margin-bottom: 28px;
+    }
+    .alloc-match { color: #2ec4b6; }
+    .alloc-none { color: #8888a0; }
+    .compat-table td, .compat-table th { text-align: center; }
+    .remove-btn {
+      background: rgba(230,57,70,0.15); color: #e63946;
+      border: 1px solid rgba(230,57,70,0.3);
+      padding: 4px 10px; border-radius: 6px;
+      cursor: pointer; font-size: 0.78rem;
+    }
+    .remove-btn:hover { background: rgba(230,57,70,0.3); }
+
+    /* NOTIFICATION BELL */
+    .bell-wrap { position: relative; cursor: pointer; }
+    .bell-wrap span.icon { font-size: 1.4rem; }
+    .notif-badge {
+      position: absolute; top: -6px; right: -6px;
+      background: #e63946; color: white; border-radius: 50%;
+      width: 18px; height: 18px; font-size: 0.65rem;
+      display: none; align-items: center; justify-content: center;
+    }
+    .notif-dropdown {
+      display: none; position: fixed; top: 64px; right: 20px;
+      background: #16161a; border: 1px solid #2a2a35;
+      border-radius: 12px; width: 360px; max-height: 420px;
+      overflow-y: auto; z-index: 999; padding: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+    }
+    .notif-dropdown.open { display: block; }
+    .notif-title { font-weight: 600; margin-bottom: 12px; font-size: 0.9rem; }
+    .notif-item { padding: 10px; margin-bottom: 8px; border-radius: 8px; font-size: 0.82rem; }
+    .notif-item.unread {
+      background: rgba(230,57,70,0.08);
+      border: 1px solid rgba(230,57,70,0.3);
+    }
+    .notif-item.read { background: #1e1e24; border: 1px solid #2a2a35; }
+    .notif-time { color: #8888a0; font-size: 0.72rem; margin-top: 4px; }
+    .notif-empty { color: #8888a0; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🩸 Blood Bank — Admin Dashboard</h1>
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="bell-wrap" onclick="toggleNotifications()">
+      <span class="icon">🔔</span>
+      <span class="notif-badge" id="notif-count"></span>
+    </div>
+    <button class="logout" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<!-- NOTIFICATION DROPDOWN -->
+<div class="notif-dropdown" id="notif-dropdown">
+  <div class="notif-title">🔔 Notifications</div>
+  <div id="notif-list"><div class="notif-empty">No notifications yet</div></div>
+</div>
+
+<nav>
+  <div class="tab active" onclick="switchTab('overview', this)">Overview</div>
+  <div class="tab" onclick="switchTab('banks', this)">Blood Banks</div>
+  <div class="tab" onclick="switchTab('inventory', this)">Inventory</div>
+  <div class="tab" onclick="switchTab('donors', this)">Donors</div>
+  <div class="tab" onclick="switchTab('receivers', this)">Receivers</div>
+  <div class="tab" onclick="switchTab('allocation', this)">Auto Allocation</div>
+</nav>
+
+<main>
+
+  <!-- OVERVIEW -->
+  <div class="panel active" id="panel-overview">
+    <div class="urgency-section">
+      <h2 style="border-color:#e63946;margin-bottom:12px">🚨 High Urgency Receivers</h2>
+      <div class="table-wrap" style="margin:0">
+        <table>
+          <thead><tr><th>Name</th><th>Blood Group</th><th>Urgency</th><th>Address</th><th>Mobile</th></tr></thead>
+          <tbody id="urgency-list"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px" id="stat-cards"></div>
+    <h2>Blood Group Compatibility Chart</h2>
+    <div class="table-wrap">
+      <table class="compat-table">
+        <thead><tr><th>Blood Group</th><th>Can Donate To</th><th>Can Receive From</th></tr></thead>
+        <tbody id="compat-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BLOOD BANKS -->
+  <div class="panel" id="panel-banks">
+    <h2>Add Blood Bank</h2>
+    <div class="form-box">
+      <div class="form-grid">
+        <div><label>BID</label><input id="bb-bid" placeholder="108"></div>
+        <div><label>Name</label><input id="bb-name" placeholder="Bank Name"></div>
+        <div><label>City</label><input id="bb-city" placeholder="Mumbai"></div>
+        <div><label>Contact</label><input id="bb-contact" placeholder="9999999999"></div>
+        <div><label>Opens</label><input id="bb-start" type="time" value="08:00"></div>
+        <div><label>Closes</label><input id="bb-end" type="time" value="18:00"></div>
+        <div><label>Licence ID</label><input id="bb-licence" placeholder="L008"></div>
+      </div>
+      <button class="submit-btn" onclick="addBank()">Add Bank</button>
+      <div id="bank-msg"></div>
+    </div>
+    <h2>All Blood Banks</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>BID</th><th>Name</th><th>City</th><th>Contact</th><th>Hours</th><th>Licence</th></tr></thead>
+        <tbody id="banks-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div class="panel" id="panel-inventory">
+    <h2>Add Inventory Record</h2>
+    <div class="form-box">
+      <div class="form-grid">
+        <div><label>NID</label><input id="inv-nid" placeholder="IN27"></div>
+        <div><label>Blood Group</label>
+          <select id="inv-bg">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div><label>Units Available</label><input id="inv-units" type="number" placeholder="10"></div>
+        <div><label>Expiry Date</label><input id="inv-expiry" type="date"></div>
+        <div><label>Bank ID</label><input id="inv-bid" placeholder="101"></div>
+      </div>
+      <button class="submit-btn" onclick="addInventory()">Add Record</button>
+      <div id="inv-msg"></div>
+    </div>
+    <h2>All Inventory</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>NID</th><th>Blood Group</th><th>Units</th><th>Expiry</th><th>Bank ID</th><th>Action</th></tr></thead>
+        <tbody id="inv-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DONORS -->
+  <div class="panel" id="panel-donors">
+    <h2>All Donors</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>DID</th><th>Name</th><th>Age</th><th>Blood</th><th>Mobile</th><th>Address</th><th>Last Donated</th></tr></thead>
+        <tbody id="donors-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RECEIVERS -->
+  <div class="panel" id="panel-receivers">
+    <h2>All Receivers</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>RID</th><th>Name</th><th>Age</th><th>Blood</th><th>Mobile</th><th>Urgency</th><th>Address</th></tr></thead>
+        <tbody id="receivers-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AUTO ALLOCATION -->
+  <div class="panel" id="panel-allocation">
+    <h2>Auto Donor–Receiver Allocation</h2>
+    <p style="color:#8888a0;font-size:0.85rem;margin-bottom:16px">
+      Receivers sorted by urgency. Best matching donor assigned by blood group compatibility.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Receiver</th><th>Blood Needed</th><th>Urgency</th><th>Matched Donor</th><th>Donor Blood</th><th>Assigned Bank</th></tr></thead>
+        <tbody id="alloc-table"></tbody>
+      </table>
+    </div>
+    <h2 style="margin-top:12px">Blood Group Compatibility Chart</h2>
+    <div class="table-wrap">
+      <table class="compat-table">
+        <thead><tr><th>Blood Group</th><th>Can Donate To</th><th>Can Receive From</th></tr></thead>
+        <tbody id="compat-table2"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  if (localStorage.getItem('role') !== 'admin') window.location.href = 'index.html';
+
+  const API      = '/api';
+  const username = localStorage.getItem('username');
+
+  const compatibility = {
+    'A+':  { donateTo: ['A+','AB+'],            receiveFrom: ['A+','A-','O+','O-'] },
+    'A-':  { donateTo: ['A+','A-','AB+','AB-'], receiveFrom: ['A-','O-'] },
+    'B+':  { donateTo: ['B+','AB+'],            receiveFrom: ['B+','B-','O+','O-'] },
+    'B-':  { donateTo: ['B+','B-','AB+','AB-'], receiveFrom: ['B-','O-'] },
+    'O+':  { donateTo: ['O+','A+','B+','AB+'],  receiveFrom: ['O+','O-'] },
+    'O-':  { donateTo: ['Everyone'],            receiveFrom: ['O-'] },
+    'AB+': { donateTo: ['AB+'],                 receiveFrom: ['Everyone'] },
+    'AB-': { donateTo: ['AB+','AB-'],           receiveFrom: ['AB-','A-','B-','O-'] },
+  };
+
+  const canDonate = (donorBG, receiverBG) => {
+    return compatibility[receiverBG]?.receiveFrom.includes(donorBG) ||
+           compatibility[receiverBG]?.receiveFrom.includes('Everyone');
+  };
+
+  // ── SWITCH TAB
+  function switchTab(tab, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('panel-' + tab).classList.add('active');
+  }
+
+  function urgencyBadge(u) {
+    if (u === 'High')   return `<span class="badge-red">High</span>`;
+    if (u === 'Medium') return `<span class="badge-yellow">Medium</span>`;
+    return `<span class="badge-green">Low</span>`;
+  }
+
+  // ── LOAD ALL DATA
+  async function load() {
+    const [banks, inv, donors, receivers] = await Promise.all([
+      fetch(`${API}/banks`).then(r => r.json()),
+      fetch(`${API}/inventory`).then(r => r.json()),
+      fetch(`${API}/donors`).then(r => r.json()),
+      fetch(`${API}/receivers`).then(r => r.json()),
+    ]);
+
+    // STAT CARDS
+    const totalUnits = inv.reduce((s, i) => s + Number(i.units_available), 0);
+    document.getElementById('stat-cards').innerHTML = [
+      { label: 'Blood Banks', value: banks.length,     color: '#e63946' },
+      { label: 'Total Units', value: totalUnits,        color: '#2ec4b6' },
+      { label: 'Donors',      value: donors.length,     color: '#ffb703' },
+      { label: 'Receivers',   value: receivers.length,  color: '#4361ee' },
+    ].map(s => `
+      <div style="background:#16161a;border:1px solid #2a2a35;border-radius:12px;
+        padding:20px;border-top:3px solid ${s.color}">
+        <div style="font-size:0.72rem;color:#8888a0;text-transform:uppercase;margin-bottom:6px">${s.label}</div>
+        <div style="font-size:2rem;font-weight:700;color:${s.color}">${s.value}</div>
+      </div>`).join('');
+
+    // HIGH URGENCY
+    const high = receivers.filter(r => r.urgency === 'High');
+    document.getElementById('urgency-list').innerHTML = high.length
+      ? high.map(r => `
+          <tr>
+            <td>${r.name}</td>
+            <td><span class="badge-red">${r.blood_group}</span></td>
+            <td>${urgencyBadge(r.urgency)}</td>
+            <td>${r.address}</td>
+            <td>${r.mobile_number}</td>
+          </tr>`).join('')
+      : '<tr><td colspan="5" style="text-align:center;color:#8888a0;padding:20px">No high urgency receivers</td></tr>';
+
+    // BANKS TABLE
+    document.getElementById('banks-table').innerHTML = banks.map(b => `
+      <tr>
+        <td>${b.bid}</td>
+        <td><strong>${b.name}</strong></td>
+        <td>${b.city}</td>
+        <td>${b.contact}</td>
+        <td style="color:#8888a0">${b.ophr_start} – ${b.ophr_end}</td>
+        <td>${b.licence_id}</td>
+      </tr>`).join('');
+
+    // INVENTORY TABLE
+    document.getElementById('inv-table').innerHTML = inv.map(i => {
+      const expiry = i.expiry_date ? i.expiry_date.split('T')[0] : '—';
+      const insertedDate = new Date(i.expiry_date);
+      const today = new Date();
+      const diffDays = Math.floor((today - insertedDate) / (1000 * 60 * 60 * 24));
+      const expired = diffDays >= 30;
+      return `<tr id="inv-row-${i.nID}">
+        <td>${i.nID}</td>
+        <td><span class="badge-red">${i.blood_group}</span></td>
+        <td>${i.units_available}</td>
+        <td style="color:${expired ? '#e63946' : 'inherit'}">
+          ${expiry}${expired ? ' ⚠️ Expired' : ''}
+        </td>
+        <td>${i.bid || '—'}</td>
+        <td>
+          ${expired ? `<button class="remove-btn" onclick="removeExpired('${i.nID}')">🗑 Remove</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+
+    // DONORS TABLE
+    document.getElementById('donors-table').innerHTML = donors.map(d => `
+      <tr>
+        <td>${d.did}</td>
+        <td><strong>${d.name}</strong></td>
+        <td>${d.age}</td>
+        <td><span class="badge-red">${d.blood_group}</span></td>
+        <td>${d.mobile_number}</td>
+        <td>${d.address}</td>
+        <td>${d.last_donated ? d.last_donated.split('T')[0] : '—'}</td>
+      </tr>`).join('');
+
+    // RECEIVERS TABLE
+    document.getElementById('receivers-table').innerHTML = receivers.map(r => `
+      <tr>
+        <td>${r.rid}</td>
+        <td><strong>${r.name}</strong></td>
+        <td>${r.age}</td>
+        <td><span class="badge-red">${r.blood_group}</span></td>
+        <td>${r.mobile_number}</td>
+        <td>${urgencyBadge(r.urgency)}</td>
+        <td>${r.address}</td>
+      </tr>`).join('');
+
+    // AUTO ALLOCATION
+    const urgencyOrder = ['High', 'Medium', 'Low'];
+    const sorted = [...receivers].sort((a, b) =>
+      urgencyOrder.indexOf(a.urgency) - urgencyOrder.indexOf(b.urgency));
+
+    document.getElementById('alloc-table').innerHTML = sorted.map(r => {
+      const match = donors.find(d => canDonate(d.blood_group, r.blood_group));
+      const bank  = banks.find(b =>
+        inv.some(i => i.bid == b.bid && i.blood_group === r.blood_group)
+      );
+      return `<tr>
+        <td>${r.name}</td>
+        <td><span class="badge-red">${r.blood_group}</span></td>
+        <td>${urgencyBadge(r.urgency)}</td>
+        <td class="${match ? 'alloc-match' : 'alloc-none'}">
+          ${match ? match.name : 'No match found'}
+        </td>
+        <td>${match ? `<span class="badge-red">${match.blood_group}</span>` : '—'}</td>
+        <td>${bank ? `${bank.name} (ID: ${bank.bid})` : '—'}</td>
+      </tr>`;
+    }).join('');
+
+    // COMPATIBILITY
+    const compatHTML = Object.entries(compatibility).map(([bg, c]) => `
+      <tr>
+        <td><span class="badge-red">${bg}</span></td>
+        <td style="font-size:0.82rem">${c.donateTo.join(', ')}</td>
+        <td style="font-size:0.82rem">${c.receiveFrom.join(', ')}</td>
+      </tr>`).join('');
+    document.getElementById('compat-table').innerHTML  = compatHTML;
+    document.getElementById('compat-table2').innerHTML = compatHTML;
+  }
+
+  // ── REMOVE EXPIRED
+  async function removeExpired(nID) {
+    if (!confirm('Remove this expired blood record?')) return;
+    const res  = await fetch(`${API}/inventory/${nID}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById(`inv-row-${nID}`).remove();
+    } else {
+      alert('Error: ' + data.error);
+    }
+  }
+
+  // ── ADD BANK
+  async function addBank() {
+    const msgEl = document.getElementById('bank-msg');
+    const body  = {
+      bid:        document.getElementById('bb-bid').value.trim(),
+      name:       document.getElementById('bb-name').value.trim(),
+      city:       document.getElementById('bb-city').value.trim(),
+      contact:    document.getElementById('bb-contact').value.trim(),
+      ophr_start: document.getElementById('bb-start').value,
+      ophr_end:   document.getElementById('bb-end').value,
+      licence_id: document.getElementById('bb-licence').value.trim()
+    };
+    if (!body.bid || !body.name) {
+      msgEl.className = 'error-msg';
+      msgEl.textContent = '✖ BID and Name are required';
+      return;
+    }
+    const res  = await fetch(`${API}/banks`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.success) {
+      msgEl.className = 'success-msg';
+      msgEl.textContent = '✔ Bank added successfully!';
+      load();
+    } else {
+      msgEl.className = 'error-msg';
+      msgEl.textContent = '✖ Error: ' + data.error;
+    }
+  }
+
+  // ── ADD INVENTORY
+  async function addInventory() {
+    const msgEl = document.getElementById('inv-msg');
+    const body  = {
+      nID:             document.getElementById('inv-nid').value.trim(),
+      blood_group:     document.getElementById('inv-bg').value,
+      units_available: document.getElementById('inv-units').value,
+      expiry_date:     document.getElementById('inv-expiry').value,
+      bid:             document.getElementById('inv-bid').value.trim()
+    };
+    if (!body.nID || !body.units_available) {
+      msgEl.className = 'error-msg';
+      msgEl.textContent = '✖ NID and Units are required';
+      return;
+    }
+    const res  = await fetch(`${API}/inventory`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.success) {
+      msgEl.className = 'success-msg';
+      msgEl.textContent = '✔ Inventory record added!';
+      load();
+    } else {
+      msgEl.className = 'error-msg';
+      msgEl.textContent = '✖ Error: ' + data.error;
+    }
+  }
+
+  // ── NOTIFICATIONS
+  async function loadNotifications() {
+    try {
+      const res  = await fetch(`${API}/notifications?username=${username}`);
+      const data = await res.json();
+      const unread  = data.filter(n => !n.is_read);
+      const countEl = document.getElementById('notif-count');
+      if (unread.length > 0) {
+        countEl.style.display = 'flex';
+        countEl.textContent = unread.length;
+      } else {
+        countEl.style.display = 'none';
+      }
+      document.getElementById('notif-list').innerHTML = data.length
+        ? data.map(n => `
+            <div class="notif-item ${n.is_read ? 'read' : 'unread'}">
+              <div>${n.message}</div>
+              <div class="notif-time">${new Date(n.created_at).toLocaleString()}</div>
+            </div>`).join('')
+        : '<div class="notif-empty">No notifications yet</div>';
+    } catch(e) {
+      console.error('Notification error:', e);
+    }
+  }
+
+  function toggleNotifications() {
+    const el = document.getElementById('notif-dropdown');
+    el.classList.toggle('open');
+    if (el.classList.contains('open')) {
+      fetch(`${API}/notifications/markread`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username })
+      });
+      document.getElementById('notif-count').style.display = 'none';
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const dropdown = document.getElementById('notif-dropdown');
+    const bell     = document.querySelector('.bell-wrap');
+    if (!dropdown.contains(e.target) && !bell.contains(e.target)) {
+      dropdown.classList.remove('open');
+    }
+  });
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = 'index.html';
+  }
+
+  // ── INIT
+  load();
+  loadNotifications();
+  setInterval(loadNotifications, 10000);
+</script>
+</body>
+</html>

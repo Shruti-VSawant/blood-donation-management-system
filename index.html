@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Blood Bank — Login</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0d0d0f; color: #f0eee9;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    }
+    .card {
+      background: #16161a; border: 1px solid #2a2a35;
+      border-radius: 16px; padding: 40px; width: 400px;
+    }
+    .logo { text-align: center; font-size: 2rem; margin-bottom: 8px; }
+    h2 { text-align: center; font-size: 1.3rem; margin-bottom: 24px; color: #e63946; }
+    label { font-size: 0.78rem; color: #8888a0; text-transform: uppercase; letter-spacing: 0.05em; }
+    input, select {
+      width: 100%; padding: 10px 12px; margin: 6px 0 16px;
+      background: #1e1e24; border: 1px solid #2a2a35;
+      border-radius: 8px; color: #f0eee9; font-size: 0.9rem;
+    }
+    input:focus, select:focus { outline: none; border-color: #e63946; }
+    select option { background: #1e1e24; }
+    button {
+      width: 100%; padding: 12px; background: #e63946; color: white;
+      border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; margin-top: 4px;
+    }
+    button:hover { background: #c1121f; }
+    .toggle {
+      text-align: center; margin-top: 16px; font-size: 0.85rem; color: #8888a0;
+    }
+    .toggle span { color: #e63946; cursor: pointer; }
+    .toggle span:hover { text-decoration: underline; }
+    .msg { font-size: 0.85rem; margin-top: 12px; text-align: center; }
+    .msg.error { color: #e63946; }
+    .msg.success { color: #2ec4b6; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🩸</div>
+
+  <!-- LOGIN PANEL -->
+  <div class="panel active" id="login-panel">
+    <h2>Login</h2>
+    <label>Username</label>
+    <input type="text" id="l-username" placeholder="Enter username">
+    <label>Password</label>
+    <input type="password" id="l-password" placeholder="Enter password">
+    <label>Login As</label>
+    <select id="l-role">
+      <option value="user">User</option>
+      <option value="admin">Admin</option>
+    </select>
+    <button onclick="login()">Login</button>
+    <div class="msg error" id="login-msg"></div>
+    <div class="toggle">Don't have an account? <span onclick="showSignup()">Sign Up</span></div>
+  </div>
+
+  <!-- SIGNUP PANEL -->
+  <div class="panel" id="signup-panel">
+    <h2>Sign Up</h2>
+    <label>Username</label>
+    <input type="text" id="s-username" placeholder="Choose a username">
+    <label>Password</label>
+    <input type="password" id="s-password" placeholder="Choose a password">
+    <button onclick="signup()">Create Account</button>
+    <div class="msg" id="signup-msg"></div>
+    <div class="toggle">Already have an account? <span onclick="showLogin()">Login</span></div>
+  </div>
+</div>
+
+<script>
+  function showSignup() {
+    document.getElementById('login-panel').classList.remove('active');
+    document.getElementById('signup-panel').classList.add('active');
+  }
+  function showLogin() {
+    document.getElementById('signup-panel').classList.remove('active');
+    document.getElementById('login-panel').classList.add('active');
+  }
+
+  async function login() {
+    const username = document.getElementById('l-username').value.trim();
+    const password = document.getElementById('l-password').value;
+    const role     = document.getElementById('l-role').value;
+    if (!username || !password) {
+      document.getElementById('login-msg').textContent = '✖ Please fill all fields';
+      return;
+    }
+    const res  = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, role })
+    });
+    const data = await res.json();
+    if (data.success) {
+      localStorage.setItem('role', data.role);
+      localStorage.setItem('username', data.username);
+      window.location.href = data.role === 'admin' ? 'admin.html' : 'user.html';
+    } else {
+      document.getElementById('login-msg').textContent = '✖ ' + data.message;
+    }
+  }
+
+  async function signup() {
+    const username = document.getElementById('s-username').value.trim();
+    const password = document.getElementById('s-password').value;
+    const msgEl    = document.getElementById('signup-msg');
+    if (!username || !password) {
+      msgEl.className = 'msg error';
+      msgEl.textContent = '✖ Username and password are required';
+      return;
+    }
+    const res  = await fetch('/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password})
+    });
+    const data = await res.json();
+    if (data.success) {
+      msgEl.className = 'msg success';
+      msgEl.textContent = '✔ Account created! Please login.';
+      setTimeout(showLogin, 1500);
+    } else {
+      msgEl.className = 'msg error';
+      msgEl.textContent = '✖ ' + data.message;
+    }
+  }
+</script>
+</body>
+</html>
